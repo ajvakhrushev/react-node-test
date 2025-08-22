@@ -1,47 +1,77 @@
 const express = require('express');
 const fs = require('fs');
-const path = require('path');
+const createError = require('http-errors');
+const { searchItems } = require('../utils/elasticsearch');
+const Joi = require('joi');
+const { readData, writeData } = require('../utils/data');
+const { LIMIT } = require('../environment');
 const router = express.Router();
-const DATA_PATH = path.join(__dirname, '../../../data/items.json');
 
-// Utility to read data (intentionally sync to highlight blocking issue)
-function readData() {
-  const raw = fs.readFileSync(DATA_PATH);
-  return JSON.parse(raw);
-}
+const itemSchema = Joi.object({
+  // Name must be a string between 1 and 100 characters
+  name: Joi.string().trim().min(3).max(100).required(),
+  // Price must be a positive number with up to 2 decimal places
+  price: Joi.number().positive().precision(2).required(),
+  // Category must be a string between 1 and 50 characters
+  category: Joi.string().trim().min(3).max(50).required(),
+});
+
+const querySchema = Joi.object({
+  // Offset must be a zero or positive integer
+  offset: Joi.number().integer().min(0).default(0),
+  // Limit must be a zero or positive integer
+  limit: Joi.number().integer().min(0).default(LIMIT),
+  // Query string is optional  
+  q: Joi.string().optional(),
+  // Order can be 'asc' or 'desc'
+  order: Joi.string().valid('asc', 'desc').optional(),
+});
 
 // GET /api/items
-router.get('/', (req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
-    const data = readData();
-    const { limit, q } = req.query;
-    let results = data;
+    const { error, value } = querySchema.validate(req.query, { abortEarly: false });
 
-    if (q) {
-      // Simple substring search (sub‑optimal)
-      results = results.filter(item => item.name.toLowerCase().includes(q.toLowerCase()));
+    if (error) {
+      throw createError(400, 'Validation failed', {
+        details: error.details.map((detail) => detail.message),
+      });
     }
 
-    if (limit) {
-      results = results.slice(0, parseInt(limit));
-    }
+    const { offset, limit, q, order } = value;
+    const { results, total } = await searchItems(
+      q,
+      offset,
+      limit,
+      order
+    );
 
-    res.json(results);
+    const response = {
+      total,
+      offset,
+      limit,
+      items: results,
+    };
+
+    res.json(response);
   } catch (err) {
     next(err);
   }
 });
 
 // GET /api/items/:id
-router.get('/:id', (req, res, next) => {
+router.get('/:id', async (req, res, next) => {
   try {
-    const data = readData();
-    const item = data.find(i => i.id === parseInt(req.params.id));
+    const data = await readData();
+    const id = parseInt(req.params.id, 10);
+    const item = data.find((i) => i.id === id);
+
     if (!item) {
-      const err = new Error('Item not found');
-      err.status = 404;
-      throw err;
+      throw createError(404, 'Item not found', {
+        details: { id },
+      });
     }
+
     res.json(item);
   } catch (err) {
     next(err);
@@ -49,14 +79,25 @@ router.get('/:id', (req, res, next) => {
 });
 
 // POST /api/items
-router.post('/', (req, res, next) => {
+router.post('/', async (req, res, next) => {
   try {
-    // TODO: Validate payload (intentional omission)
-    const item = req.body;
-    const data = readData();
+    const { error, value } = itemSchema.validate(req.body, { abortEarly: false });
+
+    if (error) {
+      throw createError(400, 'Validation failed', {
+        details: error.details.map((detail) => detail.message),
+      });
+    }
+
+    const item = value;
+    const data = await readData();
+
     item.id = Date.now();
+
     data.push(item);
-    fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2));
+
+    await writeData(data);
+
     res.status(201).json(item);
   } catch (err) {
     next(err);

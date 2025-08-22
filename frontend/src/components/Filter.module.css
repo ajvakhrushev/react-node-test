@@ -1,0 +1,27 @@
+.filterField,
+.filterFieldSelect {
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  flex: 240px 0 0;
+}
+
+.filterFieldSelect {
+  flex: 120px 0 0;
+}
+
+.filterForm {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.filterSeparator {
+  flex: 1;
+  height: 1px;
+}
+
+label {
+  margin-right: 20px;
+  font-weight: bold;
+}

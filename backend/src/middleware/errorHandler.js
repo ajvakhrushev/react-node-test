@@ -38,4 +38,11 @@ const getCookie = async (req, res, next) => {
   )
 };
 
-module.exports = { getCookie, notFound };
+function errorMiddleware(err, req, res, next) {
+  res.status(err.status || 500).json({
+    message: err.message || 'Internal Server Error',
+    details: err.details || null,
+  });
+}
+
+module.exports = { getCookie, notFound, errorMiddleware };

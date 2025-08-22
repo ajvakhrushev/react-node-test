@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { API_URL } from '../environment';
 
 function ItemDetail() {
   const { id } = useParams();
@@ -7,13 +8,15 @@ function ItemDetail() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch('/api/items/' + id)
+    fetch(`${API_URL}/api/items/${id}`)
       .then(res => res.ok ? res.json() : Promise.reject(res))
       .then(setItem)
       .catch(() => navigate('/'));
   }, [id, navigate]);
 
-  if (!item) return <p>Loading...</p>;
+  if (!item) {
+    return (<p>Loading...</p>);
+  }
 
   return (
     <div style={{padding: 16}}>
