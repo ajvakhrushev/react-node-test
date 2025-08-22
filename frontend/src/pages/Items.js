@@ -66,11 +66,12 @@ function Items() {
 
   return (
     <div>
-      <Filter />
+      <Filter data-testid="filter"/>
       <div className={styles.loadingSpinnerContainer}>
         {loading && <LoadingSpinner className={styles.loadingSpinner} />}
         {items.length ? (
           <FixedSizeList
+            data-testid="fixed-size-list"
             ref={listRef}
             height={LIST_HEIGHT}
             // Add 1 for the loading placeholder

@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
 const router = express.Router();
+const createError = require('http-errors');
 const DATA_PATH = path.join(__dirname, '../../../data/items.json');
 const WORKER_PATH = path.join(__dirname, '../statsWorker.js');
 
@@ -16,6 +17,11 @@ fs.watch(DATA_PATH, () => {
   console.log('Data file changed. Invalidating cache.');
   cache = { stats: null, lastUpdated: null };
 });
+
+function clearCache() {
+  console.log('Cache cleared.');
+  cache = { stats: null, lastUpdated: null };
+}
 
 // GET /api/stats
 router.get('/', (req, res, next) => {
@@ -68,4 +74,7 @@ router.get('/', (req, res, next) => {
   });
 });
 
-module.exports = router;
+module.exports = {
+  statsRouter: router,
+  clearCache,
+};

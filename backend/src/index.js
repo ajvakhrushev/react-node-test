@@ -3,7 +3,7 @@ const morgan = require('morgan');
 const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 const itemsRouter = require('./routes/items');
-const statsRouter = require('./routes/stats');
+const { statsRouter } = require('./routes/stats');
 const {
   checkConnection,
   closeClient,
@@ -24,7 +24,6 @@ const limiter = rateLimit({
 });
 
 app.use(compression());
-app.use(errorMiddleware);
 app.use(cors({ origin: 'http://localhost:3000' }));
 // Basic middleware
 app.use(express.json());
@@ -39,6 +38,7 @@ app.use('/api/stats', statsRouter);
 
 // Not Found
 app.use('*', notFound);
+app.use(errorMiddleware);
 
 async function setupSearchClient() {
   await runClient();

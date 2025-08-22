@@ -5,7 +5,7 @@ if (!global.File) {
 
 const { Client } = require('@elastic/elasticsearch');
 const createError = require('http-errors');
-const { elastic } = require('../environment');
+const { elastic, LIMIT } = require('../environment');
 
 let client;
 
@@ -35,6 +35,9 @@ async function closeClient() {
 
   try {
     await client.close();
+
+    client = null;
+
     console.log('Elasticsearch client closed');
   } catch (err) {
     console.error('Error closing Elasticsearch client:', err);

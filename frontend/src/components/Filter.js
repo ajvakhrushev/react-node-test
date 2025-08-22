@@ -27,7 +27,7 @@ const Filter = () => {
   };
 
   return (
-    <form className={styles.filterForm}>
+    <form className={styles.filterForm} data-testid="filter">
       <input
         type="search"
         placeholder="Search..."
